@@ -785,4 +785,566 @@
   function ensureOperator(name) {
     var clean = name.trim();
     if (!clean) return;
-    if (!state.operators.some(function(o) { return o.toLowerCase() 
+    if (!state.operators.some(function(o) { return o.toLowerCase() === clean.toLowerCase(); })) {
+      state.operators.push(clean);
+    }
+  }
+
+  function addTask(startImmediately) {
+    var opInput = document.getElementById('opInput');
+    var plannedInput = document.getElementById('plannedInput');
+    var contInput = document.getElementById('contInput');
+
+    var operator = opInput.value.trim();
+    if (!operator) {
+      showToast('Indique o nome do operador');
+      opInput.focus();
+      return;
+    }
+
+    var plannedMin = parseInt(plannedInput.value, 10);
+    if (!plannedMin || plannedMin <= 0) {
+      showToast('Indique o tempo previsto em minutos');
+      plannedInput.focus();
+      return;
+    }
+
+    var container = contInput.value.trim() || ('Cont. #' + state.counter);
+    state.counter += 1;
+    ensureOperator(operator);
+
+    var now = Date.now();
+    state.tasks.unshift({
+      id: 't_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      operator: operator,
+      container: container,
+      plannedMin: plannedMin,
+      status: startImmediately ? 'running' : 'pending',
+      startTs: startImmediately ? now : null,
+      endTs: null
+    });
+
+    contInput.value = '';
+    saveState();
+    renderAll();
+    showToast(startImmediately ? ('Iniciado: ' + operator) : ('Adicionado à fila: ' + operator));
+  }
+
+  function startTask(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (!t) return;
+    t.status = 'running';
+    t.startTs = Date.now();
+    saveState();
+    renderAll();
+    showToast('Iniciado às ' + formatTime(t.startTs));
+  }
+
+  function finishTask(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (!t) return;
+    t.status = 'done';
+    t.endTs = Date.now();
+    if (!t.startTs) t.startTs = t.endTs;
+    saveState();
+    renderAll();
+    var realMin = formatDurationMin(t.endTs - t.startTs);
+    var diff = realMin - t.plannedMin;
+    showToast('Concluído (' + realMin + 'm | ' + formatDiff(diff) + ')');
+  }
+
+  function requestDeleteTask(id) {
+    if (pendingDeleteId === id) {
+      state.tasks = state.tasks.filter(function(x) { return x.id !== id; });
+      pendingDeleteId = null;
+      saveState();
+      renderAll();
+      showToast('Registo eliminado');
+    } else {
+      pendingDeleteId = id;
+      renderAll();
+      showToast('Toque novamente em Confirmar para apagar');
+      setTimeout(function() {
+        if (pendingDeleteId === id) {
+          pendingDeleteId = null;
+          renderAll();
+        }
+      }, 3500);
+    }
+  }
+
+  function openEditModal(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (!t) return;
+    editingTaskId = id;
+    document.getElementById('editOp').value = t.operator;
+    document.getElementById('editCont').value = t.container;
+    document.getElementById('editPlanned').value = t.plannedMin;
+    document.getElementById('editStart').value = t.startTs ? formatTime(t.startTs) : '';
+    var endWrap = document.getElementById('editEndWrap');
+    if (t.status === 'done') {
+      endWrap.style.display = 'block';
+      document.getElementById('editEnd').value = t.endTs ? formatTime(t.endTs) : '';
+    } else {
+      endWrap.style.display = 'none';
+    }
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function saveEditModal() {
+    var t = state.tasks.find(function(x) { return x.id === editingTaskId; });
+    if (!t) return;
+    var op = document.getElementById('editOp').value.trim();
+    var cont = document.getElementById('editCont').value.trim();
+    var planned = parseInt(document.getElementById('editPlanned').value, 10);
+    var startVal = document.getElementById('editStart').value;
+    var endVal = document.getElementById('editEnd').value;
+
+    if (!op || !planned || planned <= 0) {
+      showToast('Preencha operador e tempo previsto');
+      return;
+    }
+
+    t.operator = op;
+    t.container = cont || t.container;
+    t.plannedMin = planned;
+    ensureOperator(op);
+
+    if (startVal) {
+      t.startTs = tsFromHHMM(startVal, t.startTs || Date.now());
+      if (t.status === 'pending') t.status = 'running';
+    }
+    if (t.status === 'done' && endVal) {
+      var newEnd = tsFromHHMM(endVal, t.endTs || t.startTs || Date.now());
+      if (t.startTs && newEnd < t.startTs) {
+        newEnd += 24 * 60 * 60 * 1000;
+      }
+      t.endTs = newEnd;
+    }
+
+    document.getElementById('editModal').classList.remove('open');
+    saveState();
+    renderAll();
+    showToast('Alterações guardadas');
+  }
+
+  function renderChips() {
+    var wrap = document.getElementById('opChips');
+    var currentVal = document.getElementById('opInput').value.trim().toLowerCase();
+    wrap.innerHTML = '';
+    state.operators.forEach(function(op) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (op.toLowerCase() === currentVal ? ' active' : '');
+      btn.textContent = op;
+      btn.addEventListener('click', function() {
+        document.getElementById('opInput').value = op;
+        renderChips();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderActiveView() {
+    var container = document.getElementById('view-active');
+    var activeTasks = state.tasks.filter(function(t) { return t.status === 'running' || t.status === 'pending'; });
+
+    if (activeTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Nenhum contentor em curso ou em espera.<br>Adicione um acima para começar a cronometrar.</div>';
+      return;
+    }
+
+    var now = Date.now();
+    container.innerHTML = activeTasks.map(function(t) {
+      var isDelConfirm = pendingDeleteId === t.id;
+      var delBtn = isDelConfirm
+        ? '<button type="button" class="icon-btn confirm-del" data-action="delete" data-id="' + t.id + '">Confirmar</button>'
+        : '<button type="button" class="icon-btn" title="Eliminar" data-action="delete" data-id="' + t.id + '">🗑️</button>';
+
+      if (t.status === 'pending') {
+        return (
+          '<div class="task-card pending">' +
+            '<div class="task-header">' +
+              '<div>' +
+                '<div class="op-name">' + escapeHtml(t.operator) + '</div>' +
+                '<div class="cont-tag">' + escapeHtml(t.container) + '</div>' +
+              '</div>' +
+              '<span class="badge badge-wait">Em Espera • ' + t.plannedMin + ' min</span>' +
+            '</div>' +
+            '<div class="task-actions">' +
+              '<button type="button" class="btn btn-primary" data-action="start" data-id="' + t.id + '">▶ Marcar Início</button>' +
+              '<button type="button" class="icon-btn" title="Editar" data-action="edit" data-id="' + t.id + '">✏️</button>' +
+              delBtn +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      var elapsedMs = Math.max(0, now - t.startTs);
+      var elapsedMin = Math.floor(elapsedMs / 60000);
+      var elapsedSec = Math.floor((elapsedMs % 60000) / 1000);
+      var pct = Math.min(100, Math.round((elapsedMs / (t.plannedMin * 60000)) * 100));
+      var remainingMin = t.plannedMin - elapsedMin;
+
+      var cardCls = 'running';
+      var badgeCls = 'badge-run';
+      var fillCls = '';
+      var statusText = 'Faltam ' + remainingMin + ' min';
+
+      if (remainingMin < 0) {
+        cardCls = 'overtime';
+        badgeCls = 'badge-over';
+        fillCls = 'over';
+        statusText = 'Atraso +' + Math.abs(remainingMin) + ' min';
+      } else if (remainingMin <= 5) {
+        badgeCls = 'badge-warn';
+        fillCls = 'warn';
+      }
+
+      return (
+        '<div class="task-card ' + cardCls + '">' +
+          '<div class="task-header">' +
+            '<div>' +
+              '<div class="op-name">' + escapeHtml(t.operator) + '</div>' +
+              '<div class="cont-tag">' + escapeHtml(t.container) + '</div>' +
+            '</div>' +
+            '<span class="badge ' + badgeCls + '">' + statusText + '</span>' +
+          '</div>' +
+          '<div class="task-meta">' +
+            '<span>Início: <strong>' + formatTime(t.startTs) + '</strong></span>' +
+            '<span>Previsto: <strong>' + t.plannedMin + ' min</strong></span>' +
+            '<span>Decorrido: <strong>' + elapsedMin + 'm ' + pad(elapsedSec) + 's</strong></span>' +
+          '</div>' +
+          '<div class="progress-track">' +
+            '<div class="progress-fill ' + fillCls + '" style="width:' + pct + '%"></div>' +
+          '</div>' +
+          '<div class="task-actions">' +
+            '<button type="button" class="btn btn-success" data-action="finish" data-id="' + t.id + '">✓ Marcar Fim</button>' +
+            '<button type="button" class="icon-btn" title="Editar" data-action="edit" data-id="' + t.id + '">✏️</button>' +
+            delBtn +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderDoneView() {
+    var container = document.getElementById('view-done');
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+
+    if (doneTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Ainda não existem contentores concluídos hoje.</div>';
+      return;
+    }
+
+    container.innerHTML = doneTasks.map(function(t) {
+      var realMin = formatDurationMin(t.endTs - t.startTs);
+      var diff = realMin - t.plannedMin;
+      var badgeCls = diff <= 0 ? 'badge-ok' : 'badge-over';
+      var isDelConfirm = pendingDeleteId === t.id;
+      var delBtn = isDelConfirm
+        ? '<button type="button" class="icon-btn confirm-del" style="height:36px;" data-action="delete" data-id="' + t.id + '">Confirmar</button>'
+        : '<button type="button" class="icon-btn" style="height:36px;" data-action="delete" data-id="' + t.id + '">🗑️</button>';
+
+      return (
+        '<div class="task-card">' +
+          '<div class="task-header">' +
+            '<div>' +
+              '<div class="op-name">' + escapeHtml(t.operator) + '</div>' +
+              '<div class="cont-tag">' + escapeHtml(t.container) + '</div>' +
+            '</div>' +
+            '<span class="badge ' + badgeCls + '">' + formatDiff(diff) + '</span>' +
+          '</div>' +
+          '<div class="task-meta">' +
+            '<span>Início: <strong>' + formatTime(t.startTs) + '</strong></span>' +
+            '<span>Fim: <strong>' + formatTime(t.endTs) + '</strong></span>' +
+            '<span>Previsto: <strong>' + t.plannedMin + 'm</strong></span>' +
+            '<span>Real: <strong>' + realMin + 'm</strong></span>' +
+          '</div>' +
+          '<div class="task-actions">' +
+            '<button type="button" class="btn btn-secondary" style="height:36px;font-size:0.82rem;" data-action="edit" data-id="' + t.id + '">✏️ Editar Horas</button>' +
+            delBtn +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderSummaryView() {
+    var container = document.getElementById('view-summary');
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+
+    if (doneTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Conclua pelo menos um contentor para ver o resumo por operador.</div>';
+      return;
+    }
+
+    var map = {};
+    doneTasks.forEach(function(t) {
+      var key = t.operator.trim();
+      if (!map[key]) {
+        map[key] = { operator: key, count: 0, planned: 0, real: 0 };
+      }
+      var realMin = formatDurationMin(t.endTs - t.startTs);
+      map[key].count += 1;
+      map[key].planned += t.plannedMin;
+      map[key].real += realMin;
+    });
+
+    var rows = Object.values(map).sort(function(a, b) { return (a.real - a.planned) - (b.real - b.planned); });
+
+    container.innerHTML =
+      '<div class="card table-wrap">' +
+        '<table>' +
+          '<thead>' +
+            '<tr>' +
+              '<th>Operador</th>' +
+              '<th>Cont.</th>' +
+              '<th>Prev.</th>' +
+              '<th>Real</th>' +
+              '<th>Desvio</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' +
+            rows.map(function(r) {
+              var diff = r.real - r.planned;
+              var cls = diff <= 0 ? 'diff-neg' : 'diff-pos';
+              return (
+                '<tr>' +
+                  '<td><strong>' + escapeHtml(r.operator) + '</strong></td>' +
+                  '<td>' + r.count + '</td>' +
+                  '<td>' + r.planned + 'm</td>' +
+                  '<td>' + r.real + 'm</td>' +
+                  '<td class="' + cls + '">' + formatDiff(diff) + '</td>' +
+                '</tr>'
+              );
+            }).join('') +
+          '</tbody>' +
+        '</table>' +
+      '</div>';
+  }
+
+  function updateKPIs() {
+    var activeCount = state.tasks.filter(function(t) { return t.status === 'running' || t.status === 'pending'; }).length;
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+    var totalDiff = 0;
+    doneTasks.forEach(function(t) {
+      totalDiff += formatDurationMin(t.endTs - t.startTs) - t.plannedMin;
+    });
+
+    document.getElementById('kpiTotal').textContent = state.tasks.length;
+    document.getElementById('kpiActive').textContent = activeCount;
+    document.getElementById('kpiDone').textContent = doneTasks.length;
+    document.getElementById('kpiDiff').textContent = (totalDiff > 0 ? '+' : '') + totalDiff + 'm';
+
+    document.getElementById('tabActiveCount').textContent = activeCount;
+    document.getElementById('tabDoneCount').textContent = doneTasks.length;
+  }
+
+  function renderAll() {
+    renderChips();
+    updateKPIs();
+    renderActiveView();
+    renderDoneView();
+    renderSummaryView();
+  }
+
+  function handleTaskAction(e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    var id = btn.getAttribute('data-id');
+    if (action === 'start') startTask(id);
+    else if (action === 'finish') finishTask(id);
+    else if (action === 'edit') openEditModal(id);
+    else if (action === 'delete') requestDeleteTask(id);
+  }
+
+  function copySummaryText() {
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+    if (doneTasks.length === 0) {
+      showToast('Sem registos concluídos para copiar');
+      return;
+    }
+    var today = new Date().toLocaleDateString('pt-PT');
+    var lines = ['📦 *Relatório de Reposição (' + today + ')*', ''];
+    doneTasks.forEach(function(t) {
+      var realMin = formatDurationMin(t.endTs - t.startTs);
+      var diff = realMin - t.plannedMin;
+      lines.push('• *' + t.operator + '* (' + t.container + '): ' + formatTime(t.startTs) + '–' + formatTime(t.endTs) + ' | Prev: ' + t.plannedMin + 'm | Real: ' + realMin + 'm (' + formatDiff(diff) + ')');
+    });
+    var text = lines.join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast('Resumo copiado para a área de transferência');
+      }).catch(function() {
+        openCopyFallback(text);
+      });
+    } else {
+      openCopyFallback(text);
+    }
+  }
+
+  function openCopyFallback(text) {
+    var area = document.getElementById('copyArea');
+    area.value = text;
+    document.getElementById('copyModal').classList.add('open');
+    area.focus();
+    area.select();
+  }
+
+  function exportCsv() {
+    if (state.tasks.length === 0) {
+      showToast('Sem dados para exportar');
+      return;
+    }
+    var header = ['Operador', 'Contentor', 'Estado', 'Hora_Inicio', 'Hora_Fim', 'Previsto_Min', 'Real_Min', 'Desvio_Min'];
+    var rows = state.tasks.map(function(t) {
+      var realMin = t.status === 'done' ? formatDurationMin(t.endTs - t.startTs) : '';
+      var diff = t.status === 'done' ? (realMin - t.plannedMin) : '';
+      return [
+        '"' + t.operator.replace(/"/g, '""') + '"',
+        '"' + t.container.replace(/"/g, '""') + '"',
+        t.status,
+        formatTime(t.startTs),
+        formatTime(t.endTs),
+        t.plannedMin,
+        realMin,
+        diff
+      ].join(';');
+    });
+    var csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'reposicao_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Ficheiro CSV gerado');
+  }
+
+  function renderOpsModal() {
+    var list = document.getElementById('modalOpsList');
+    if (state.operators.length === 0) {
+      list.innerHTML = '<span style="color:var(--text-muted);font-size:0.85rem;">Sem operadores guardados.</span>';
+      return;
+    }
+    list.innerHTML = '';
+    state.operators.forEach(function(op, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = op + ' ✕';
+      btn.addEventListener('click', function() {
+        state.operators.splice(idx, 1);
+        saveState();
+        renderChips();
+        renderOpsModal();
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  document.getElementById('opInput').addEventListener('input', renderChips);
+
+  document.querySelectorAll('.preset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('plannedInput').value = btn.getAttribute('data-min');
+    });
+  });
+
+  document.getElementById('btnStartNow').addEventListener('click', function() { addTask(true); });
+  document.getElementById('btnAddQueue').addEventListener('click', function() { addTask(false); });
+
+  document.getElementById('view-active').addEventListener('click', handleTaskAction);
+  document.getElementById('view-done').addEventListener('click', handleTaskAction);
+
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      currentTab = btn.getAttribute('data-tab');
+      document.getElementById('view-active').style.display = currentTab === 'active' ? 'block' : 'none';
+      document.getElementById('view-done').style.display = currentTab === 'done' ? 'block' : 'none';
+      document.getElementById('view-summary').style.display = currentTab === 'summary' ? 'block' : 'none';
+    });
+  });
+
+  document.getElementById('btnSaveEdit').addEventListener('click', saveEditModal);
+  document.getElementById('btnCloseEdit').addEventListener('click', function() {
+    document.getElementById('editModal').classList.remove('open');
+  });
+
+  document.getElementById('btnManageOps').addEventListener('click', function() {
+    renderOpsModal();
+    document.getElementById('opsModal').classList.add('open');
+  });
+
+  document.getElementById('btnCloseOps').addEventListener('click', function() {
+    document.getElementById('opsModal').classList.remove('open');
+  });
+
+  document.getElementById('btnCloseCopy').addEventListener('click', function() {
+    document.getElementById('copyModal').classList.remove('open');
+  });
+
+  document.getElementById('btnCopyWhatsapp').addEventListener('click', copySummaryText);
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+  document.getElementById('btnResetDay').addEventListener('click', function() {
+    var btn = document.getElementById('btnResetDay');
+    if (!pendingResetConfirm) {
+      pendingResetConfirm = true;
+      btn.textContent = '⚠️ Confirmar Limpeza';
+      btn.classList.remove('btn-danger-outline');
+      btn.classList.add('btn-danger');
+      showToast('Toque novamente para limpar os registos do dia');
+      setTimeout(function() {
+        if (pendingResetConfirm) {
+          pendingResetConfirm = false;
+          btn.textContent = '🗑️ Limpar Dia';
+          btn.classList.remove('btn-danger');
+          btn.classList.add('btn-danger-outline');
+        }
+      }, 3500);
+      return;
+    }
+    pendingResetConfirm = false;
+    btn.textContent = '🗑️ Limpar Dia';
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-danger-outline');
+    state.tasks = [];
+    state.counter = 1;
+    saveState();
+    renderAll();
+    showToast('Registos do dia limpos');
+  });
+
+  function tick() {
+    var now = new Date();
+    document.getElementById('liveClock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    if (currentTab === 'active' && state.tasks.some(function(t) { return t.status === 'running'; })) {
+      renderActiveView();
+    }
+  }
+
+  loadState();
+  renderAll();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

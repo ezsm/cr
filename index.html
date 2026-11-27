@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Controlo de Reposição</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230f172a'/%3E%3Crect x='116' y='156' width='280' height='220' rx='28' fill='%232563eb'/%3E%3Cpath d='M116 216h280' stroke='%2393c5fd' stroke-width='18'/%3E%3Ccircle cx='356' cy='336' r='76' fill='%2316a34a' stroke='%230f172a' stroke-width='16'/%3E%3Cpath d='M356 296v44l28 18' stroke='%23ffffff' stroke-width='14' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    button, input {
+      touch-action: manipulation;
+    }
+
+    .js-blocked-alert {
+      background: #fef2f2;
+      color: #991b1b;
+      border-bottom: 2px solid #dc2626;
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .js-blocked-alert strong {
+      color: #7f1d1d;
+    }
+
+    .js-blocked-alert code {
+      display: block;
+      background: #ffffff;
+      border: 1px solid #fca5a5;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: 8px 0;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    .storage-warn {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-bottom: 1px solid #fcd34d;
+      display: none;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .kpi-box {
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-lbl {
+      font-size: 0.68rem;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="time"] {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      transition: border-color 0.15s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .preset-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .preset-btn:active {
+      background: #e2e8f0;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button.btn {
+      height: 46px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+
+    button.btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      border: 1.5px solid #fecaca;
+      color: var(--danger);
+      height: 36px;
+      font-size: 0.82rem;
+      padding: 0 10px;
+    }
+
+    .task-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .task-card.running {
+      border-left: 5px solid var(--accent);
+    }
+
+    .task-card.overtime {
+      border-left: 5px solid var(--danger);
+    }
+
+    .task-card.pending {
+      border-left: 5px solid #94a3b8;
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .op-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .cont-tag {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-run { background: #dbeafe; color: #1e40af; }
+    .badge-warn { background: var(--warning-bg); color: #92400e; }
+    .badge-over { background: var(--danger-bg); color: #991b1b; }
+    .badge-ok { background: var(--success-bg); color: #166534; }
+    .badge-wait { background: #f1f5f9; color: #475569; }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .task-meta strong {
+      color: var(--text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .progress-fill.warn { background: var(--warning); }
+    .progress-fill.over { background: var(--danger); }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .task-actions .btn {
+      flex: 1;
+      height: 42px;
+    }
+
+    .icon-btn {
+      min-width: 42px;
+      height: 42px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn.confirm-del {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      font-size: 0.78rem;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+    }
+
+    .diff-pos { color: var(--danger); font-weight: 700; }
+    .diff-neg { color: var(--success); font-weight: 700; }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 12px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .toolbar-bottom {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .toolbar-bottom .btn {
+      flex: 1;
+      min-width: 130px;
+      height: 40px;
+      font-size: 0.84rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      transition: transform 0.25s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="js-blocked-alert" id="jsBlockedAlert">
+  <strong>⚠️ O Android bloqueou os botões deste ficheiro (modo content://)</strong><br>
+  Quando abres um ficheiro HTML a partir do gestor de ficheiros, o Chrome bloqueia o código por segurança. Para funcionar a 100%:
+  <code>file:///sdcard/Download/controlo-reposicao.html</code>
+  Abre o <strong>Google Chrome</strong>, cola o endereço acima na barra de topo e carrega em Ir (ou aloja o ficheiro no GitHub Pages).
+</div>
+
+<div class="storage-warn" id="storageWarn">
+  ℹ️ Modo local: os dados ficam guardados enquanto o separador estiver aberto. Para guardar permanentemente, usa via HTTPS (GitHub Pages).
+</div>
+
+<header>
+  <div class="header-top">
+    <div class="header-title">📦 Controlo de Reposição</div>
+    <div class="header-clock" id="liveClock">--:--:--</div>
+  </div>
+  <div class="kpi-strip">
+    <div class="kpi-box">
+      <div class="kpi-val" id="kpiTotal">0</div>
+      <div class="kpi-lbl">Contentores</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" id="kpiActive">0</div>
+      <div class="kpi-lbl">Em Curso</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" id="kpiDone">0</div>
+      <div class="kpi-lbl">Concluídos</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" id="kpiDiff">0m</div>
+      <div class="kpi-lbl">Desvio Total</div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="section-title">
+      <span>Novo Contentor / Tarefa</span>
+      <button type="button" class="btn btn-danger-outline" id="btnManageOps" style="height:28px;font-size:0.75rem;">Gerir Operadores</button>
+    </div>
+    <div class="form-grid">
+      <div>
+        <label for="opInput">Operador</label>
+        <input type="text" id="opInput" placeholder="Nome do operador (ex: Beatriz)" autocomplete="off" />
+        <div class="chips-wrap" id="opChips"></div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="plannedInput">Tempo Previsto (min)</label>
+          <input type="number" id="plannedInput" min="1" max="600" value="30" inputmode="numeric" />
+        </div>
+        <div>
+          <label for="contInput">Contentor / Zona</label>
+          <input type="text" id="contInput" placeholder="Ex: Cont. #1" />
+        </div>
+      </div>
+
+      <div class="preset-btns">
+        <button type="button" class="preset-btn" data-min="15">15m</button>
+        <button type="button" class="preset-btn" data-min="20">20m</button>
+        <button type="button" class="preset-btn" data-min="30">30m</button>
+        <button type="button" class="preset-btn" data-min="45">45m</button>
+        <button type="button" class="preset-btn" data-min="60">60m</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnStartNow">▶ Iniciar Agora</button>
+        <button type="button" class="btn btn-secondary" id="btnAddQueue">+ Em Espera</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="active">Ativos (<span id="tabActiveCount">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="done">Concluídos (<span id="tabDoneCount">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="summary">Por Operador</button>
+  </div>
+
+  <div id="view-active"></div>
+  <div id="view-done" style="display:none;"></div>
+  <div id="view-summary" style="display:none;"></div>
+
+  <div class="card">
+    <div class="section-title"><span>Relatório &amp; Gestão</span></div>
+    <div class="toolbar-bottom">
+      <button type="button" class="btn btn-secondary" id="btnCopyWhatsapp">📋 Copiar Resumo</button>
+      <button type="button" class="btn btn-secondary" id="btnExportCsv">📥 Exportar CSV</button>
+      <button type="button" class="btn btn-danger-outline" id="btnResetDay" style="height:40px;">🗑️ Limpar Dia</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <h3>Editar Registo</h3>
+    <div class="form-grid">
+      <div>
+        <label for="editOp">Operador</label>
+        <input type="text" id="editOp" />
+      </div>
+      <div class="row-2">
+        <div>
+          <label for="editCont">Contentor / Zona</label>
+          <input type="text" id="editCont" />
+        </div>
+        <div>
+          <label for="editPlanned">Previsto (min)</label>
+          <input type="number" id="editPlanned" min="1" max="600" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label for="editStart">Hora Início</label>
+          <input type="time" id="editStart" />
+        </div>
+        <div id="editEndWrap">
+          <label for="editEnd">Hora Fim</label>
+          <input type="time" id="editEnd" />
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary" id="btnSaveEdit">Guardar</button>
+        <button type="button" class="btn btn-secondary" id="btnCloseEdit">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="opsModal">
+  <div class="modal">
+    <h3>Operadores Guardados</h3>
+    <p style="font-size:0.84rem;color:var(--text-muted);margin-top:0;">Toque no × para remover um nome da lista rápida.</p>
+    <div class="chips-wrap" id="modalOpsList" style="margin-bottom:14px;"></div>
+    <button type="button" class="btn btn-secondary" id="btnCloseOps" style="width:100%;">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="copyModal">
+  <div class="modal">
+    <h3>Copiar Resumo</h3>
+    <textarea id="copyArea" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);font-family:inherit;font-size:0.85rem;"></textarea>
+    <button type="button" class="btn btn-secondary" id="btnCloseCopy" style="width:100%;margin-top:10px;">Fechar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // Se este script correr, esconde imediatamente o aviso de bloqueio
+  var alertBox = document.getElementById('jsBlockedAlert');
+  if (alertBox) alertBox.style.display = 'none';
+
+  var STORAGE_KEY = 'reposicao_tracker_v1';
+  var storageAvailable = true;
+
+  var state = {
+    operators: [],
+    tasks: [],
+    counter: 1
+  };
+
+  var currentTab = 'active';
+  var editingTaskId = null;
+  var pendingDeleteId = null;
+  var pendingResetConfirm = false;
+
+  function checkStorage() {
+    try {
+      var testKey = '__test_ls__';
+      window.localStorage.setItem(testKey, '1');
+      window.localStorage.removeItem(testKey);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadState() {
+    storageAvailable = checkStorage();
+    if (!storageAvailable) {
+      var warn = document.getElementById('storageWarn');
+      if (warn) warn.style.display = 'block';
+      return;
+    }
+    try {
+      var saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        state = {
+          operators: Array.isArray(parsed.operators) ? parsed.operators : [],
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+          counter: Number(parsed.counter) || 1
+        };
+      }
+    } catch (e) {}
+  }
+
+  function saveState() {
+    if (!storageAvailable) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.classList.remove('show'); }, 2400);
+  }
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatTime(ts) {
+    if (!ts) return '--:--';
+    var d = new Date(ts);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function formatDurationMin(ms) {
+    return Math.max(0, Math.round(ms / 60000));
+  }
+
+  function formatDiff(diffMin) {
+    if (diffMin === 0) return '0 min';
+    return diffMin > 0 ? ('+' + diffMin + ' min') : (diffMin + ' min');
+  }
+
+  function tsFromHHMM(hhmm, baseTs) {
+    if (!hhmm) return null;
+    var parts = hhmm.split(':').map(Number);
+    var d = baseTs ? new Date(baseTs) : new Date();
+    d.setHours(parts[0], parts[1], 0, 0);
+    return d.getTime();
+  }
+
+  function ensureOperator(name) {
+    var clean = name.trim();
+    if (!clean) return;
+    if (!state.operators.some(function(o) { return o.toLowerCase() === clean.toLowerCase(); })) {
+      state.operators.push(clean);
+    }
+  }
+
+  function addTask(startImmediately) {
+    var opInput = document.getElementById('opInput');
+    var plannedInput = document.getElementById('plannedInput');
+    var contInput = document.getElementById('contInput');
+
+    var operator = opInput.value.trim();
+    if (!operator) {
+      showToast('Indique o nome do operador');
+      opInput.focus();
+      return;
+    }
+
+    var plannedMin = parseInt(plannedInput.value, 10);
+    if (!plannedMin || plannedMin <= 0) {
+      showToast('Indique o tempo previsto em minutos');
+      plannedInput.focus();
+      return;
+    }
+
+    var container = contInput.value.trim() || ('Cont. #' + state.counter);
+    state.counter += 1;
+    ensureOperator(operator);
+
+    var now = Date.now();
+    state.tasks.unshift({
+      id: 't_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      operator: operator,
+      container: container,
+      plannedMin: plannedMin,
+      status: startImmediately ? 'running' : 'pending',
+      startTs: startImmediately ? now : null,
+      endTs: null
+    });
+
+    contInput.value = '';
+    saveState();
+    renderAll();
+    showToast(startImmediately ? ('Iniciado: ' + operator) : ('Adicionado à fila: ' + operator));
+  }
+
+  function startTask(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (!t) return;
+    t.status = 'running';
+    t.startTs = Date.now();
+    saveState();
+    renderAll();
+    showToast('Iniciado às ' + formatTime(t.startTs));
+  }
+
+  function finishTask(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (!t) return;
+    t.status = 'done';
+    t.endTs = Date.now();
+    if (!t.startTs) t.startTs = t.endTs;
+    saveState();
+    renderAll();
+    var realMin = formatDurationMin(t.endTs - t.startTs);
+    var diff = realMin - t.plannedMin;
+    showToast('Concluído (' + realMin + 'm | ' + formatDiff(diff) + ')');
+  }
+
+  function requestDeleteTask(id) {
+    if (pendingDeleteId === id) {
+      state.tasks = state.tasks.filter(function(x) { return x.id !== id; });
+      pendingDeleteId = null;
+      saveState();
+      renderAll();
+      showToast('Registo eliminado');
+    } else {
+      pendingDeleteId = id;
+      renderAll();
+      showToast('Toque novamente em Confirmar para apagar');
+      setTimeout(function() {
+        if (pendingDeleteId === id) {
+          pendingDeleteId = null;
+          renderAll();
+        }
+      }, 3500);
+    }
+  }
+
+  function openEditModal(id) {
+    var t = state.tasks.find(function(x) { return x.id === id; });
+    if (!t) return;
+    editingTaskId = id;
+    document.getElementById('editOp').value = t.operator;
+    document.getElementById('editCont').value = t.container;
+    document.getElementById('editPlanned').value = t.plannedMin;
+    document.getElementById('editStart').value = t.startTs ? formatTime(t.startTs) : '';
+    var endWrap = document.getElementById('editEndWrap');
+    if (t.status === 'done') {
+      endWrap.style.display = 'block';
+      document.getElementById('editEnd').value = t.endTs ? formatTime(t.endTs) : '';
+    } else {
+      endWrap.style.display = 'none';
+    }
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function saveEditModal() {
+    var t = state.tasks.find(function(x) { return x.id === editingTaskId; });
+    if (!t) return;
+    var op = document.getElementById('editOp').value.trim();
+    var cont = document.getElementById('editCont').value.trim();
+    var planned = parseInt(document.getElementById('editPlanned').value, 10);
+    var startVal = document.getElementById('editStart').value;
+    var endVal = document.getElementById('editEnd').value;
+
+    if (!op || !planned || planned <= 0) {
+      showToast('Preencha operador e tempo previsto');
+      return;
+    }
+
+    t.operator = op;
+    t.container = cont || t.container;
+    t.plannedMin = planned;
+    ensureOperator(op);
+
+    if (startVal) {
+      t.startTs = tsFromHHMM(startVal, t.startTs || Date.now());
+      if (t.status === 'pending') t.status = 'running';
+    }
+    if (t.status === 'done' && endVal) {
+      var newEnd = tsFromHHMM(endVal, t.endTs || t.startTs || Date.now());
+      if (t.startTs && newEnd < t.startTs) {
+        newEnd += 24 * 60 * 60 * 1000;
+      }
+      t.endTs = newEnd;
+    }
+
+    document.getElementById('editModal').classList.remove('open');
+    saveState();
+    renderAll();
+    showToast('Alterações guardadas');
+  }
+
+  function renderChips() {
+    var wrap = document.getElementById('opChips');
+    var currentVal = document.getElementById('opInput').value.trim().toLowerCase();
+    wrap.innerHTML = '';
+    state.operators.forEach(function(op) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (op.toLowerCase() === currentVal ? ' active' : '');
+      btn.textContent = op;
+      btn.addEventListener('click', function() {
+        document.getElementById('opInput').value = op;
+        renderChips();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderActiveView() {
+    var container = document.getElementById('view-active');
+    var activeTasks = state.tasks.filter(function(t) { return t.status === 'running' || t.status === 'pending'; });
+
+    if (activeTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Nenhum contentor em curso ou em espera.<br>Adicione um acima para começar a cronometrar.</div>';
+      return;
+    }
+
+    var now = Date.now();
+    container.innerHTML = activeTasks.map(function(t) {
+      var isDelConfirm = pendingDeleteId === t.id;
+      var delBtn = isDelConfirm
+        ? '<button type="button" class="icon-btn confirm-del" data-action="delete" data-id="' + t.id + '">Confirmar</button>'
+        : '<button type="button" class="icon-btn" title="Eliminar" data-action="delete" data-id="' + t.id + '">🗑️</button>';
+
+      if (t.status === 'pending') {
+        return (
+          '<div class="task-card pending">' +
+            '<div class="task-header">' +
+              '<div>' +
+                '<div class="op-name">' + escapeHtml(t.operator) + '</div>' +
+                '<div class="cont-tag">' + escapeHtml(t.container) + '</div>' +
+              '</div>' +
+              '<span class="badge badge-wait">Em Espera • ' + t.plannedMin + ' min</span>' +
+            '</div>' +
+            '<div class="task-actions">' +
+              '<button type="button" class="btn btn-primary" data-action="start" data-id="' + t.id + '">▶ Marcar Início</button>' +
+              '<button type="button" class="icon-btn" title="Editar" data-action="edit" data-id="' + t.id + '">✏️</button>' +
+              delBtn +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      var elapsedMs = Math.max(0, now - t.startTs);
+      var elapsedMin = Math.floor(elapsedMs / 60000);
+      var elapsedSec = Math.floor((elapsedMs % 60000) / 1000);
+      var pct = Math.min(100, Math.round((elapsedMs / (t.plannedMin * 60000)) * 100));
+      var remainingMin = t.plannedMin - elapsedMin;
+
+      var cardCls = 'running';
+      var badgeCls = 'badge-run';
+      var fillCls = '';
+      var statusText = 'Faltam ' + remainingMin + ' min';
+
+      if (remainingMin < 0) {
+        cardCls = 'overtime';
+        badgeCls = 'badge-over';
+        fillCls = 'over';
+        statusText = 'Atraso +' + Math.abs(remainingMin) + ' min';
+      } else if (remainingMin <= 5) {
+        badgeCls = 'badge-warn';
+        fillCls = 'warn';
+      }
+
+      return (
+        '<div class="task-card ' + cardCls + '">' +
+          '<div class="task-header">' +
+            '<div>' +
+              '<div class="op-name">' + escapeHtml(t.operator) + '</div>' +
+              '<div class="cont-tag">' + escapeHtml(t.container) + '</div>' +
+            '</div>' +
+            '<span class="badge ' + badgeCls + '">' + statusText + '</span>' +
+          '</div>' +
+          '<div class="task-meta">' +
+            '<span>Início: <strong>' + formatTime(t.startTs) + '</strong></span>' +
+            '<span>Previsto: <strong>' + t.plannedMin + ' min</strong></span>' +
+            '<span>Decorrido: <strong>' + elapsedMin + 'm ' + pad(elapsedSec) + 's</strong></span>' +
+          '</div>' +
+          '<div class="progress-track">' +
+            '<div class="progress-fill ' + fillCls + '" style="width:' + pct + '%"></div>' +
+          '</div>' +
+          '<div class="task-actions">' +
+            '<button type="button" class="btn btn-success" data-action="finish" data-id="' + t.id + '">✓ Marcar Fim</button>' +
+            '<button type="button" class="icon-btn" title="Editar" data-action="edit" data-id="' + t.id + '">✏️</button>' +
+            delBtn +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderDoneView() {
+    var container = document.getElementById('view-done');
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+
+    if (doneTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Ainda não existem contentores concluídos hoje.</div>';
+      return;
+    }
+
+    container.innerHTML = doneTasks.map(function(t) {
+      var realMin = formatDurationMin(t.endTs - t.startTs);
+      var diff = realMin - t.plannedMin;
+      var badgeCls = diff <= 0 ? 'badge-ok' : 'badge-over';
+      var isDelConfirm = pendingDeleteId === t.id;
+      var delBtn = isDelConfirm
+        ? '<button type="button" class="icon-btn confirm-del" style="height:36px;" data-action="delete" data-id="' + t.id + '">Confirmar</button>'
+        : '<button type="button" class="icon-btn" style="height:36px;" data-action="delete" data-id="' + t.id + '">🗑️</button>';
+
+      return (
+        '<div class="task-card">' +
+          '<div class="task-header">' +
+            '<div>' +
+              '<div class="op-name">' + escapeHtml(t.operator) + '</div>' +
+              '<div class="cont-tag">' + escapeHtml(t.container) + '</div>' +
+            '</div>' +
+            '<span class="badge ' + badgeCls + '">' + formatDiff(diff) + '</span>' +
+          '</div>' +
+          '<div class="task-meta">' +
+            '<span>Início: <strong>' + formatTime(t.startTs) + '</strong></span>' +
+            '<span>Fim: <strong>' + formatTime(t.endTs) + '</strong></span>' +
+            '<span>Previsto: <strong>' + t.plannedMin + 'm</strong></span>' +
+            '<span>Real: <strong>' + realMin + 'm</strong></span>' +
+          '</div>' +
+          '<div class="task-actions">' +
+            '<button type="button" class="btn btn-secondary" style="height:36px;font-size:0.82rem;" data-action="edit" data-id="' + t.id + '">✏️ Editar Horas</button>' +
+            delBtn +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderSummaryView() {
+    var container = document.getElementById('view-summary');
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+
+    if (doneTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Conclua pelo menos um contentor para ver o resumo por operador.</div>';
+      return;
+    }
+
+    var map = {};
+    doneTasks.forEach(function(t) {
+      var key = t.operator.trim();
+      if (!map[key]) {
+        map[key] = { operator: key, count: 0, planned: 0, real: 0 };
+      }
+      var realMin = formatDurationMin(t.endTs - t.startTs);
+      map[key].count += 1;
+      map[key].planned += t.plannedMin;
+      map[key].real += realMin;
+    });
+
+    var rows = Object.values(map).sort(function(a, b) { return (a.real - a.planned) - (b.real - b.planned); });
+
+    container.innerHTML =
+      '<div class="card table-wrap">' +
+        '<table>' +
+          '<thead>' +
+            '<tr>' +
+              '<th>Operador</th>' +
+              '<th>Cont.</th>' +
+              '<th>Prev.</th>' +
+              '<th>Real</th>' +
+              '<th>Desvio</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' +
+            rows.map(function(r) {
+              var diff = r.real - r.planned;
+              var cls = diff <= 0 ? 'diff-neg' : 'diff-pos';
+              return (
+                '<tr>' +
+                  '<td><strong>' + escapeHtml(r.operator) + '</strong></td>' +
+                  '<td>' + r.count + '</td>' +
+                  '<td>' + r.planned + 'm</td>' +
+                  '<td>' + r.real + 'm</td>' +
+                  '<td class="' + cls + '">' + formatDiff(diff) + '</td>' +
+                '</tr>'
+              );
+            }).join('') +
+          '</tbody>' +
+        '</table>' +
+      '</div>';
+  }
+
+  function updateKPIs() {
+    var activeCount = state.tasks.filter(function(t) { return t.status === 'running' || t.status === 'pending'; }).length;
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+    var totalDiff = 0;
+    doneTasks.forEach(function(t) {
+      totalDiff += formatDurationMin(t.endTs - t.startTs) - t.plannedMin;
+    });
+
+    document.getElementById('kpiTotal').textContent = state.tasks.length;
+    document.getElementById('kpiActive').textContent = activeCount;
+    document.getElementById('kpiDone').textContent = doneTasks.length;
+    document.getElementById('kpiDiff').textContent = (totalDiff > 0 ? '+' : '') + totalDiff + 'm';
+
+    document.getElementById('tabActiveCount').textContent = activeCount;
+    document.getElementById('tabDoneCount').textContent = doneTasks.length;
+  }
+
+  function renderAll() {
+    renderChips();
+    updateKPIs();
+    renderActiveView();
+    renderDoneView();
+    renderSummaryView();
+  }
+
+  function handleTaskAction(e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    var id = btn.getAttribute('data-id');
+    if (action === 'start') startTask(id);
+    else if (action === 'finish') finishTask(id);
+    else if (action === 'edit') openEditModal(id);
+    else if (action === 'delete') requestDeleteTask(id);
+  }
+
+  function copySummaryText() {
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+    if (doneTasks.length === 0) {
+      showToast('Sem registos concluídos para copiar');
+      return;
+    }
+    var today = new Date().toLocaleDateString('pt-PT');
+    var lines = ['📦 *Relatório de Reposição (' + today + ')*', ''];
+    doneTasks.forEach(function(t) {
+      var realMin = formatDurationMin(t.endTs - t.startTs);
+      var diff = realMin - t.plannedMin;
+      lines.push('• *' + t.operator + '* (' + t.container + '): ' + formatTime(t.startTs) + '–' + formatTime(t.endTs) + ' | Prev: ' + t.plannedMin + 'm | Real: ' + realMin + 'm (' + formatDiff(diff) + ')');
+    });
+    var text = lines.join('
+');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast('Resumo copiado para a área de transferência');
+      }).catch(function() {
+        openCopyFallback(text);
+      });
+    } else {
+      openCopyFallback(text);
+    }
+  }
+
+  function openCopyFallback(text) {
+    var area = document.getElementById('copyArea');
+    area.value = text;
+    document.getElementById('copyModal').classList.add('open');
+    area.focus();
+    area.select();
+  }
+
+  function exportCsv() {
+    if (state.tasks.length === 0) {
+      showToast('Sem dados para exportar');
+      return;
+    }
+    var header = ['Operador', 'Contentor', 'Estado', 'Hora_Inicio', 'Hora_Fim', 'Previsto_Min', 'Real_Min', 'Desvio_Min'];
+    var rows = state.tasks.map(function(t) {
+      var realMin = t.status === 'done' ? formatDurationMin(t.endTs - t.startTs) : '';
+      var diff = t.status === 'done' ? (realMin - t.plannedMin) : '';
+      return [
+        '"' + t.operator.replace(/"/g, '""') + '"',
+        '"' + t.container.replace(/"/g, '""') + '"',
+        t.status,
+        formatTime(t.startTs),
+        formatTime(t.endTs),
+        t.plannedMin,
+        realMin,
+        diff
+      ].join(';');
+    });
+    var csvContent = '﻿' + [header.join(';'), ...rows].join('
+');
+    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'reposicao_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Ficheiro CSV gerado');
+  }
+
+  function renderOpsModal() {
+    var list = document.getElementById('modalOpsList');
+    if (state.operators.length === 0) {
+      list.innerHTML = '<span style="color:var(--text-muted);font-size:0.85rem;">Sem operadores guardados.</span>';
+      return;
+    }
+    list.innerHTML = '';
+    state.operators.forEach(function(op, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = op + ' ✕';
+      btn.addEventListener('click', function() {
+        state.operators.splice(idx, 1);
+        saveState();
+        renderChips();
+        renderOpsModal();
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  document.getElementById('opInput').addEventListener('input', renderChips);
+
+  document.querySelectorAll('.preset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('plannedInput').value = btn.getAttribute('data-min');
+    });
+  });
+
+  document.getElementById('btnStartNow').addEventListener('click', function() { addTask(true); });
+  document.getElementById('btnAddQueue').addEventListener('click', function() { addTask(false); });
+
+  document.getElementById('view-active').addEventListener('click', handleTaskAction);
+  document.getElementById('view-done').addEventListener('click', handleTaskAction);
+
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      currentTab = btn.getAttribute('data-tab');
+      document.getElementById('view-active').style.display = currentTab === 'active' ? 'block' : 'none';
+      document.getElementById('view-done').style.display = currentTab === 'done' ? 'block' : 'none';
+      document.getElementById('view-summary').style.display = currentTab === 'summary' ? 'block' : 'none';
+    });
+  });
+
+  document.getElementById('btnSaveEdit').addEventListener('click', saveEditModal);
+  document.getElementById('btnCloseEdit').addEventListener('click', function() {
+    document.getElementById('editModal').classList.remove('open');
+  });
+
+  document.getElementById('btnManageOps').addEventListener('click', function() {
+    renderOpsModal();
+    document.getElementById('opsModal').classList.add('open');
+  });
+
+  document.getElementById('btnCloseOps').addEventListener('click', function() {
+    document.getElementById('opsModal').classList.remove('open');
+  });
+
+  document.getElementById('btnCloseCopy').addEventListener('click', function() {
+    document.getElementById('copyModal').classList.remove('open');
+  });
+
+  document.getElementById('btnCopyWhatsapp').addEventListener('click', copySummaryText);
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+  document.getElementById('btnResetDay').addEventListener('click', function() {
+    var btn = document.getElementById('btnResetDay');
+    if (!pendingResetConfirm) {
+      pendingResetConfirm = true;
+      btn.textContent = '⚠️ Confirmar Limpeza';
+      btn.classList.remove('btn-danger-outline');
+      btn.classList.add('btn-danger');
+      showToast('Toque novamente para limpar os registos do dia');
+      setTimeout(function() {
+        if (pendingResetConfirm) {
+          pendingResetConfirm = false;
+          btn.textContent = '🗑️ Limpar Dia';
+          btn.classList.remove('btn-danger');
+          btn.classList.add('btn-danger-outline');
+        }
+      }, 3500);
+      return;
+    }
+    pendingResetConfirm = false;
+    btn.textContent = '🗑️ Limpar Dia';
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-danger-outline');
+    state.tasks = [];
+    state.counter = 1;
+    saveState();
+    renderAll();
+    showToast('Registos do dia limpos');
+  });
+
+  function tick() {
+    var now = new Date();
+    document.getElementById('liveClock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    if (currentTab === 'active' && state.tasks.some(function(t) { return t.status === 'running'; })) {
+      renderActiveView();
+    }
+  }
+
+  loadState();
+  renderAll();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

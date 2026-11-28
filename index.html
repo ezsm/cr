@@ -628,7 +628,7 @@
   <div class="kpi-strip">
     <div class="kpi-box">
       <div class="kpi-val" id="kpiTotal">0</div>
-      <div class="kpi-lbl">Contentores</div>
+      <div class="kpi-lbl">Containers</div>
     </div>
     <div class="kpi-box">
       <div class="kpi-val" id="kpiActive">0</div>
@@ -648,8 +648,8 @@
 <div class="container">
   <div class="card">
     <div class="section-title">
-      <span>Novo Contentor / Tarefa</span>
-      <button type="button" class="btn btn-accent-outline" id="btnManageOps">👥 Operadores (<span id="opsCountBadge">0</span>)</button>
+      <span>Novo Container / Tarefa</span>
+      <button type="button" class="btn btn-accent-outline" id="btnManageOps">👥 Equipa (<span id="opsCountBadge">0</span>)</button>
     </div>
     <div class="form-grid">
       <div>
@@ -664,7 +664,7 @@
           <input type="number" id="plannedInput" min="1" max="600" value="30" inputmode="numeric" />
         </div>
         <div>
-          <label for="contInput">Contentor / Zona</label>
+          <label for="contInput">Container / Zona</label>
           <input type="text" id="contInput" placeholder="Ex: Cont. #1" />
         </div>
       </div>
@@ -685,9 +685,9 @@
   </div>
 
   <div class="tabs">
-    <button type="button" class="tab-btn active" data-tab="active">Ativos (<span id="tabActiveCount">0</span>)</button>
-    <button type="button" class="tab-btn" data-tab="done">Concluídos (<span id="tabDoneCount">0</span>)</button>
-    <button type="button" class="tab-btn" data-tab="summary">Por Operador</button>
+    <button type="button" class="tab-btn active" data-tab="active">Ativo (<span id="tabActiveCount">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="done">Concluído (<span id="tabDoneCount">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="summary">Resumo</button>
   </div>
 
   <div id="view-active"></div>
@@ -742,7 +742,7 @@
 
 <div class="modal-backdrop" id="opsModal">
   <div class="modal">
-    <h3>Lista Fixa de Operadores</h3>
+    <h3>Lista de Operadores</h3>
     <p style="font-size:0.82rem;color:var(--text-muted);margin-top:0;">Adicione ou elimine operadores. Esta lista mantém-se guardada mesmo quando limpar os tempos do dia.</p>
     <div class="op-add-bar">
       <input type="text" id="newOpInput" placeholder="Novo operador (ex: Beatriz)" autocomplete="off" />

@@ -152,6 +152,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .form-grid {
@@ -197,16 +198,16 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 6px;
+      margin-top: 8px;
     }
 
     .chip {
       background: var(--surface-alt);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       color: var(--text);
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.82rem;
+      padding: 7px 13px;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
@@ -216,6 +217,13 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+    }
+
+    .chip.chip-add {
+      border-style: dashed;
+      color: var(--accent);
+      border-color: #93c5fd;
+      background: #eff6ff;
     }
 
     .preset-btns {
@@ -291,6 +299,15 @@
       color: var(--danger);
       height: 36px;
       font-size: 0.82rem;
+      padding: 0 10px;
+    }
+
+    .btn-accent-outline {
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      color: var(--accent);
+      height: 30px;
+      font-size: 0.76rem;
       padding: 0 10px;
     }
 
@@ -511,12 +528,62 @@
       padding: 18px;
       width: 100%;
       max-width: 420px;
+      max-height: 85vh;
+      overflow-y: auto;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
     }
 
     .modal h3 {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-size: 1.05rem;
+    }
+
+    .op-add-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .op-add-bar input {
+      flex: 1;
+    }
+
+    .op-add-bar .btn {
+      padding: 0 16px;
+      height: 44px;
+      white-space: nowrap;
+    }
+
+    .op-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      max-height: 45vh;
+      overflow-y: auto;
+    }
+
+    .op-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .op-del-btn {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .toast {
@@ -582,12 +649,12 @@
   <div class="card">
     <div class="section-title">
       <span>Novo Contentor / Tarefa</span>
-      <button type="button" class="btn btn-danger-outline" id="btnManageOps" style="height:28px;font-size:0.75rem;">Gerir Operadores</button>
+      <button type="button" class="btn btn-accent-outline" id="btnManageOps">👥 Operadores (<span id="opsCountBadge">0</span>)</button>
     </div>
     <div class="form-grid">
       <div>
         <label for="opInput">Operador</label>
-        <input type="text" id="opInput" placeholder="Nome do operador (ex: Beatriz)" autocomplete="off" />
+        <input type="text" id="opInput" placeholder="Toque num operador abaixo ou escreva" autocomplete="off" />
         <div class="chips-wrap" id="opChips"></div>
       </div>
 
@@ -632,7 +699,7 @@
     <div class="toolbar-bottom">
       <button type="button" class="btn btn-secondary" id="btnCopyWhatsapp">📋 Copiar Resumo</button>
       <button type="button" class="btn btn-secondary" id="btnExportCsv">📥 Exportar CSV</button>
-      <button type="button" class="btn btn-danger-outline" id="btnResetDay" style="height:40px;">🗑️ Limpar Dia</button>
+      <button type="button" class="btn btn-danger-outline" id="btnResetDay" style="height:40px;">🗑️ Limpar Tempos</button>
     </div>
   </div>
 </div>
@@ -675,17 +742,21 @@
 
 <div class="modal-backdrop" id="opsModal">
   <div class="modal">
-    <h3>Operadores Guardados</h3>
-    <p style="font-size:0.84rem;color:var(--text-muted);margin-top:0;">Toque no × para remover um nome da lista rápida.</p>
-    <div class="chips-wrap" id="modalOpsList" style="margin-bottom:14px;"></div>
-    <button type="button" class="btn btn-secondary" id="btnCloseOps" style="width:100%;">Fechar</button>
+    <h3>Lista Fixa de Operadores</h3>
+    <p style="font-size:0.82rem;color:var(--text-muted);margin-top:0;">Adicione ou elimine operadores. Esta lista mantém-se guardada mesmo quando limpar os tempos do dia.</p>
+    <div class="op-add-bar">
+      <input type="text" id="newOpInput" placeholder="Novo operador (ex: Beatriz)" autocomplete="off" />
+      <button type="button" class="btn btn-primary" id="btnAddOpModal">+ Inserir</button>
+    </div>
+    <div class="op-list" id="modalOpsList"></div>
+    <button type="button" class="btn btn-secondary" id="btnCloseOps" style="width:100%;">Concluído</button>
   </div>
 </div>
 
 <div class="modal-backdrop" id="copyModal">
   <div class="modal">
     <h3>Copiar Resumo</h3>
-    <textarea id="copyArea" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);font-family:inherit;font-size:0.85rem;"></textarea>
+    <textarea id="copyArea" rows="10" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);font-family:inherit;font-size:0.85rem;"></textarea>
     <button type="button" class="btn btn-secondary" id="btnCloseCopy" style="width:100%;margin-top:10px;">Fechar</button>
   </div>
 </div>
@@ -782,12 +853,16 @@
     return d.getTime();
   }
 
-  function ensureOperator(name) {
+  function addFixedOperator(name) {
     var clean = name.trim();
-    if (!clean) return;
-    if (!state.operators.some(function(o) { return o.toLowerCase() === clean.toLowerCase(); })) {
-      state.operators.push(clean);
-    }
+    if (!clean) return false;
+    var exists = state.operators.some(function(o) {
+      return o.toLowerCase() === clean.toLowerCase();
+    });
+    if (exists) return false;
+    state.operators.push(clean);
+    saveState();
+    return true;
   }
 
   function addTask(startImmediately) {
@@ -797,7 +872,7 @@
 
     var operator = opInput.value.trim();
     if (!operator) {
-      showToast('Indique o nome do operador');
+      showToast('Selecione ou escreva o nome do operador');
       opInput.focus();
       return;
     }
@@ -811,7 +886,9 @@
 
     var container = contInput.value.trim() || ('Cont. #' + state.counter);
     state.counter += 1;
-    ensureOperator(operator);
+
+    // Guarda automaticamente na lista fixa se ainda não existir
+    addFixedOperator(operator);
 
     var now = Date.now();
     state.tasks.unshift({
@@ -850,7 +927,7 @@
     renderAll();
     var realMin = formatDurationMin(t.endTs - t.startTs);
     var diff = realMin - t.plannedMin;
-    showToast('Concluído (' + realMin + 'm | ' + formatDiff(diff) + ')');
+    showToast('Concluído (' + realMin + ' min | ' + formatDiff(diff) + ')');
   }
 
   function requestDeleteTask(id) {
@@ -908,7 +985,7 @@
     t.operator = op;
     t.container = cont || t.container;
     t.plannedMin = planned;
-    ensureOperator(op);
+    addFixedOperator(op);
 
     if (startVal) {
       t.startTs = tsFromHHMM(startVal, t.startTs || Date.now());
@@ -930,8 +1007,12 @@
 
   function renderChips() {
     var wrap = document.getElementById('opChips');
+    var badge = document.getElementById('opsCountBadge');
+    if (badge) badge.textContent = state.operators.length;
+
     var currentVal = document.getElementById('opInput').value.trim().toLowerCase();
     wrap.innerHTML = '';
+
     state.operators.forEach(function(op) {
       var btn = document.createElement('button');
       btn.type = 'button';
@@ -943,6 +1024,13 @@
       });
       wrap.appendChild(btn);
     });
+
+    var addChip = document.createElement('button');
+    addChip.type = 'button';
+    addChip.className = 'chip chip-add';
+    addChip.textContent = '+ Gerir Lista';
+    addChip.addEventListener('click', openOpsModal);
+    wrap.appendChild(addChip);
   }
 
   function escapeHtml(str) {
@@ -958,7 +1046,7 @@
     var activeTasks = state.tasks.filter(function(t) { return t.status === 'running' || t.status === 'pending'; });
 
     if (activeTasks.length === 0) {
-      container.innerHTML = '<div class="card empty-state">Nenhum contentor em curso ou em espera.<br>Adicione um acima para começar a cronometrar.</div>';
+      container.innerHTML = '<div class="card empty-state">Nenhum contentor em curso ou em espera.<br>Selecione um operador acima para começar a cronometrar.</div>';
       return;
     }
 
@@ -1066,8 +1154,8 @@
           '<div class="task-meta">' +
             '<span>Início: <strong>' + formatTime(t.startTs) + '</strong></span>' +
             '<span>Fim: <strong>' + formatTime(t.endTs) + '</strong></span>' +
-            '<span>Previsto: <strong>' + t.plannedMin + 'm</strong></span>' +
-            '<span>Real: <strong>' + realMin + 'm</strong></span>' +
+            '<span>Previsto: <strong>' + t.plannedMin + ' min</strong></span>' +
+            '<span>Demorou: <strong>' + realMin + ' min</strong></span>' +
           '</div>' +
           '<div class="task-actions">' +
             '<button type="button" class="btn btn-secondary" style="height:36px;font-size:0.82rem;" data-action="edit" data-id="' + t.id + '">✏️ Editar Horas</button>' +
@@ -1078,15 +1166,7 @@
     }).join('');
   }
 
-  function renderSummaryView() {
-    var container = document.getElementById('view-summary');
-    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
-
-    if (doneTasks.length === 0) {
-      container.innerHTML = '<div class="card empty-state">Conclua pelo menos um contentor para ver o resumo por operador.</div>';
-      return;
-    }
-
+  function getOperatorTotals(doneTasks) {
     var map = {};
     doneTasks.forEach(function(t) {
       var key = t.operator.trim();
@@ -1098,8 +1178,21 @@
       map[key].planned += t.plannedMin;
       map[key].real += realMin;
     });
+    return Object.values(map).sort(function(a, b) {
+      return (a.real - a.planned) - (b.real - b.planned);
+    });
+  }
 
-    var rows = Object.values(map).sort(function(a, b) { return (a.real - a.planned) - (b.real - b.planned); });
+  function renderSummaryView() {
+    var container = document.getElementById('view-summary');
+    var doneTasks = state.tasks.filter(function(t) { return t.status === 'done'; });
+
+    if (doneTasks.length === 0) {
+      container.innerHTML = '<div class="card empty-state">Conclua pelo menos um contentor para ver o resumo por operador.</div>';
+      return;
+    }
+
+    var rows = getOperatorTotals(doneTasks);
 
     container.innerHTML =
       '<div class="card table-wrap">' +
@@ -1108,8 +1201,8 @@
             '<tr>' +
               '<th>Operador</th>' +
               '<th>Cont.</th>' +
-              '<th>Prev.</th>' +
-              '<th>Real</th>' +
+              '<th>Previsto</th>' +
+              '<th>Tempo Total</th>' +
               '<th>Desvio</th>' +
             '</tr>' +
           '</thead>' +
@@ -1121,8 +1214,8 @@
                 '<tr>' +
                   '<td><strong>' + escapeHtml(r.operator) + '</strong></td>' +
                   '<td>' + r.count + '</td>' +
-                  '<td>' + r.planned + 'm</td>' +
-                  '<td>' + r.real + 'm</td>' +
+                  '<td>' + r.planned + ' min</td>' +
+                  '<td><strong>' + r.real + ' min</strong></td>' +
                   '<td class="' + cls + '">' + formatDiff(diff) + '</td>' +
                 '</tr>'
               );
@@ -1176,11 +1269,20 @@
     }
     var today = new Date().toLocaleDateString('pt-PT');
     var lines = ['📦 *Relatório de Reposição (' + today + ')*', ''];
+
     doneTasks.forEach(function(t) {
       var realMin = formatDurationMin(t.endTs - t.startTs);
       var diff = realMin - t.plannedMin;
-      lines.push('• *' + t.operator + '* (' + t.container + '): ' + formatTime(t.startTs) + '–' + formatTime(t.endTs) + ' | Prev: ' + t.plannedMin + 'm | Real: ' + realMin + 'm (' + formatDiff(diff) + ')');
+      lines.push('• *' + t.operator + '* (' + t.container + '): ' + formatTime(t.startTs) + '–' + formatTime(t.endTs) + ' | Prev: ' + t.plannedMin + ' min | Real: ' + realMin + ' min (' + formatDiff(diff) + ')');
     });
+
+    var totals = getOperatorTotals(doneTasks);
+    lines.push('', '📊 *Total por Operador:*');
+    totals.forEach(function(r) {
+      var diff = r.real - r.planned;
+      lines.push('• *' + r.operator + '* (' + r.count + ' cont.): ' + r.real + ' min total (Prev: ' + r.planned + ' min | ' + formatDiff(diff) + ')');
+    });
+
     var text = lines.join('\n');
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1235,25 +1337,65 @@
     showToast('Ficheiro CSV gerado');
   }
 
+  function openOpsModal() {
+    renderOpsModal();
+    document.getElementById('opsModal').classList.add('open');
+    setTimeout(function() {
+      document.getElementById('newOpInput').focus();
+    }, 80);
+  }
+
+  function handleAddOperatorFromModal() {
+    var input = document.getElementById('newOpInput');
+    var name = input.value.trim();
+    if (!name) {
+      showToast('Escreva o nome do operador');
+      input.focus();
+      return;
+    }
+    var added = addFixedOperator(name);
+    if (!added) {
+      showToast('Esse operador já está na lista');
+      input.select();
+      return;
+    }
+    input.value = '';
+    renderChips();
+    renderOpsModal();
+    showToast('Operador adicionado à lista fixa');
+    input.focus();
+  }
+
   function renderOpsModal() {
     var list = document.getElementById('modalOpsList');
     if (state.operators.length === 0) {
-      list.innerHTML = '<span style="color:var(--text-muted);font-size:0.85rem;">Sem operadores guardados.</span>';
+      list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:12px;">Nenhum operador na lista fixa.<br>Adicione acima os nomes da equipa.</div>';
       return;
     }
     list.innerHTML = '';
     state.operators.forEach(function(op, idx) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip';
-      btn.textContent = op + ' ✕';
-      btn.addEventListener('click', function() {
+      var row = document.createElement('div');
+      row.className = 'op-list-item';
+
+      var labelSpan = document.createElement('span');
+      labelSpan.textContent = op;
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'op-del-btn';
+      delBtn.textContent = 'Eliminar';
+      delBtn.addEventListener('click', function() {
+        var removedName = state.operators[idx];
         state.operators.splice(idx, 1);
         saveState();
         renderChips();
         renderOpsModal();
+        showToast('Removido: ' + removedName);
       });
-      list.appendChild(btn);
+
+      row.appendChild(labelSpan);
+      row.appendChild(delBtn);
+      list.appendChild(row);
     });
   }
 
@@ -1287,9 +1429,13 @@
     document.getElementById('editModal').classList.remove('open');
   });
 
-  document.getElementById('btnManageOps').addEventListener('click', function() {
-    renderOpsModal();
-    document.getElementById('opsModal').classList.add('open');
+  document.getElementById('btnManageOps').addEventListener('click', openOpsModal);
+  document.getElementById('btnAddOpModal').addEventListener('click', handleAddOperatorFromModal);
+  document.getElementById('newOpInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddOperatorFromModal();
+    }
   });
 
   document.getElementById('btnCloseOps').addEventListener('click', function() {
@@ -1310,11 +1456,11 @@
       btn.textContent = '⚠️ Confirmar Limpeza';
       btn.classList.remove('btn-danger-outline');
       btn.classList.add('btn-danger');
-      showToast('Toque novamente para limpar os registos do dia');
+      showToast('Toque novamente para limpar só os tempos');
       setTimeout(function() {
         if (pendingResetConfirm) {
           pendingResetConfirm = false;
-          btn.textContent = '🗑️ Limpar Dia';
+          btn.textContent = '🗑️ Limpar Tempos';
           btn.classList.remove('btn-danger');
           btn.classList.add('btn-danger-outline');
         }
@@ -1322,14 +1468,15 @@
       return;
     }
     pendingResetConfirm = false;
-    btn.textContent = '🗑️ Limpar Dia';
+    btn.textContent = '🗑️ Limpar Tempos';
     btn.classList.remove('btn-danger');
     btn.classList.add('btn-danger-outline');
+    // Limpa apenas os contentores/tempos e reinicia o contador; mantém state.operators intacto
     state.tasks = [];
     state.counter = 1;
     saveState();
     renderAll();
-    showToast('Registos do dia limpos');
+    showToast('Tempos limpos (operadores mantidos)');
   });
 
   function tick() {
